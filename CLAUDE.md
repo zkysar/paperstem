@@ -40,7 +40,7 @@ The relevant env knobs (set automatically by the launcher; only override if you 
 A worktree by default uses `./dev.sqlite` (its own empty DB). To share users/sessions/projects with the main checkout, point at its DB:
 
 ```bash
-DATABASE_PATH=/Users/zachkysar/projects/paperstem/dev.sqlite ...
+DATABASE_PATH=/Users/zachkysar/projects/apps/paperstem/dev.sqlite ...
 ```
 
 The session cookie survives a server restart because sessions are DB-backed.
