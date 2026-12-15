@@ -76,7 +76,7 @@ flyctl ssh console --app paperstem --command 'node /app/dist/server/bin/run-job.
 
 ## Importing from a multitrack recorder
 
-Paperstem ships a CLI importer that pulls recordings off an SD card and turns them into projects automatically. Currently supports the Tascam Model 12; other multitrack recorders can be added as plugins under [src/server/import/](src/server/import/).
+Paperstem ships a CLI importer that pulls recordings off an SD card and turns them into projects. Currently supports the Tascam Model 12; other multitrack recorders can be added as plugins under [src/server/import/](src/server/import/).
 
 ### Workflow
 
@@ -89,7 +89,12 @@ On the device:
 On your laptop:
 
 1. Insert the SD card (or connect the Model 12 over USB-C in mass-storage mode).
-2. The launchd agent (set up once, below) notices it and uploads everything within ~5 minutes. New projects appear in Paperstem with the song name for un-marked songs, or `take 1` / `take 2` / … for marked ones.
+2. Run the import command from the repo root:
+   ```bash
+   PAPERSTEM_SESSION_TOKEN="$(security find-generic-password -a "$USER" -s paperstem-import-token -w)" \
+     npx tsx bin/import-from-device.ts
+   ```
+   New projects appear in Paperstem with the song name for un-marked songs, or `take 1` / `take 2` / … for marked ones.
 
 ### One-time setup
 
@@ -110,37 +115,7 @@ On your laptop:
      "delete_after_import": false
    }
    ```
-5. **Test it once:**
-   ```bash
-   PAPERSTEM_SESSION_TOKEN="$(security find-generic-password -a "$USER" -s paperstem-import-token -w)" \
-     npx tsx bin/import-from-device.ts
-   ```
-   No SD card mounted? Silent exit. Card with new recordings? They land in Paperstem.
-6. **Schedule it** with `~/Library/LaunchAgents/com.you.paperstem-import.plist`:
-   ```xml
-   <?xml version="1.0" encoding="UTF-8"?>
-   <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-   <plist version="1.0">
-   <dict>
-     <key>Label</key><string>com.you.paperstem-import</string>
-     <key>ProgramArguments</key>
-     <array>
-       <string>/opt/homebrew/bin/npx</string>
-       <string>tsx</string>
-       <string>/Users/you/projects/paperstem/bin/import-from-device.ts</string>
-     </array>
-     <key>EnvironmentVariables</key>
-     <dict>
-       <key>PATH</key><string>/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin</string>
-       <key>PAPERSTEM_SESSION_TOKEN</key><string><!-- paste your token --></string>
-     </dict>
-     <key>StartInterval</key><integer>300</integer>
-     <key>StandardOutPath</key><string>/tmp/paperstem-import.out</string>
-     <key>StandardErrorPath</key><string>/tmp/paperstem-import.err</string>
-   </dict>
-   </plist>
-   ```
-   Load with `launchctl load -w ~/Library/LaunchAgents/com.you.paperstem-import.plist`.
+5. **Test it once** with the import command above. No SD card mounted? Silent exit. Card with new recordings? They land in Paperstem.
 
 ### Permissions
 
@@ -148,7 +123,7 @@ The importer creates projects via `POST /api/projects`, which is currently restr
 
 ### Reclaiming SD card space
 
-By default, the importer never deletes files from the card. To enable automatic deletion after a successful import, set `"delete_after_import": true` in the config — that waits 30 days before deletion so you have time to spot a bad upload and `rm` the `.paperstem-imported` marker to re-import. Pass an integer to override the grace period in days, or `0` to delete on the next tick.
+By default, the importer never deletes files from the card. To enable automatic deletion after a successful import, set `"delete_after_import": true` in the config — that waits 30 days before deletion so you have time to spot a bad upload and `rm` the `.paperstem-imported` marker to re-import. Pass an integer to override the grace period in days, or `0` to delete on the next run.
 
 ## Shipping changes
 
