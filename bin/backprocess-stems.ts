@@ -296,13 +296,18 @@ for (const stem of candidates) {
       updateMetaOnly.run(durationToWrite, peaksToWrite, stem.id);
     }
 
-    if (savings <= 0) {
+    // A stem not yet in the target format is converted even when that doesn't
+    // shrink it: the player only streams MP3 (plays from the first segment);
+    // any other format must fully download + decode before playback starts.
+    // The savings gates only apply to re-encoding a file already in format.
+    const formatChange = currentExt(stem.file_id) !== TARGET_EXT;
+    if (!formatChange && savings <= 0) {
       stats.skippedSmaller++;
       stats.bytesAfter += before;
       console.log(`${label}  ${fmt(before)} → ${fmt(after)}  skip (no savings)`);
       continue;
     }
-    if (savings < MIN_SAVINGS) {
+    if (!formatChange && savings < MIN_SAVINGS) {
       stats.skippedTrivial++;
       stats.bytesAfter += before;
       console.log(
@@ -351,7 +356,7 @@ for (const stem of candidates) {
     stats.bytesAfter += after;
     const durNote = newDurationForUpdate != null ? `  duration_ms=${durationMs}` : '';
     console.log(
-      `${label}  ${fmt(before)} → ${fmt(after)}  -${fmt(savings)}${durNote}` +
+      `${label}  ${fmt(before)} → ${fmt(after)}  ${savings >= 0 ? '-' : '+'}${fmt(Math.abs(savings))}${durNote}` +
         (COMMIT ? '  written' : '  (dry-run)'),
     );
   } catch (e) {

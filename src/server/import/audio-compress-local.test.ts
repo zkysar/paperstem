@@ -10,7 +10,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import {
-  compressToAacMono,
+  compressToMp3Mono,
   computePeaksFromBuffer,
   computePeaksFromFile,
   encodePeaksV2,
@@ -54,7 +54,7 @@ function readMp3Duration(path: string): number {
 
 const ffmpegOk = ffmpegAvailable();
 
-describe.skipIf(!ffmpegOk)('compressToAacMono', () => {
+describe.skipIf(!ffmpegOk)('compressToMp3Mono', () => {
   beforeAll(() => {
     if (!ffmpegOk) {
       // eslint-disable-next-line no-console
@@ -67,7 +67,7 @@ describe.skipIf(!ffmpegOk)('compressToAacMono', () => {
     const inputPath = join(dir, 'in.wav');
     const outputPath = join(dir, 'out.mp3');
     writeFileSync(inputPath, buildSilentWav(2.0));
-    await compressToAacMono({ inputPath, outputPath, bitrateKbps: 128 });
+    await compressToMp3Mono({ inputPath, outputPath, bitrateKbps: 128 });
     expect(existsSync(outputPath)).toBe(true);
     expect(statSync(outputPath).size).toBeGreaterThan(0);
     const buf = readFileSync(outputPath);
@@ -86,7 +86,7 @@ describe.skipIf(!ffmpegOk)('compressToAacMono', () => {
     const inputPath = join(dir, 'in.wav');
     const outputPath = join(dir, 'out.mp3');
     writeFileSync(inputPath, buildSilentWav(5.0));
-    await compressToAacMono({
+    await compressToMp3Mono({
       inputPath,
       outputPath,
       bitrateKbps: 128,
@@ -141,7 +141,7 @@ describe.skipIf(!ffmpegOk)('compressToAacMono', () => {
     const outputPath = join(dir, 'out.mp3');
     writeFileSync(inputPath, Buffer.from('not a wav'));
     await expect(
-      compressToAacMono({ inputPath, outputPath, bitrateKbps: 128 }),
+      compressToMp3Mono({ inputPath, outputPath, bitrateKbps: 128 }),
     ).rejects.toThrow();
   });
 });
