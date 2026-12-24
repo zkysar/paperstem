@@ -13,11 +13,14 @@ export function ffmpegAvailable(): boolean {
 }
 
 /**
- * Encode any ffmpeg-readable audio to AAC-LC mono in an MP4 container.
+ * Encode any ffmpeg-readable audio to constant-bitrate MP3, mono. MP3 (not
+ * AAC/MP4) because the player streams MP3 in byte-range segments and plays
+ * from the first one; any other format must download and decode in full
+ * before playback can start.
  * When `slice` is set, ffmpeg's `-ss`/`-t` is used to extract that range.
  * Resolves on ffmpeg exit code 0; rejects with the captured stderr otherwise.
  */
-export function compressToAacMono(opts: CompressOptions): Promise<void> {
+export function compressToMp3Mono(opts: CompressOptions): Promise<void> {
   const args: string[] = ['-hide_banner', '-loglevel', 'error', '-y'];
   if (opts.slice) {
     args.push('-ss', opts.slice.startSec.toFixed(6));
@@ -26,8 +29,8 @@ export function compressToAacMono(opts: CompressOptions): Promise<void> {
   args.push('-i', opts.inputPath);
   args.push('-vn');
   args.push('-ac', '1');
-  args.push('-codec:a', 'aac', '-b:a', `${opts.bitrateKbps}k`);
-  args.push('-movflags', '+faststart');
+  args.push('-codec:a', 'libmp3lame', '-b:a', `${opts.bitrateKbps}k`);
+  args.push('-f', 'mp3');
   args.push(opts.outputPath);
   return new Promise((resolve, reject) => {
     const proc = spawn('ffmpeg', args);
